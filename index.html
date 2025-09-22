@@ -1999,7 +1999,7 @@
         }
 
         function removeFromCart(cartId) {
-            const itemIndex = appState.cart.find
+            const itemIndex = appState.cart.findIndex(item => item.cartId === cartId);
             
             if (itemIndex !== -1) {
                 appState.cart.splice(itemIndex, 1);
@@ -2093,11 +2093,11 @@
                                 <span style="font-weight: bold; color: #667eea;">฿${item.finalPrice * item.quantity}</span>
                             </div>
                         `).join('')}
+
                         <div style="border-top: 2px solid #e2e8f0; margin-top: 15px; padding top:  15px;">
                                                       
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <strong>${getCurrentText('Subtotal:', 'ยอดรวม:')} ฿${avatarTotal}</strong>
-                           
                             </div>
                             <label style="margin-top: 15px; display: flex; align-items: center; gap: 10px;">
                                 <span>${getCurrentText('Payment Method:', 'วิธีชำระเงิน:')}</span>
@@ -2227,9 +2227,7 @@
                                 style="background: #e2e8f0; color: #4a5568; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-weight: 600;">Cancel</button>
                     </div>
                     <div style="background: #f7fafc; padding: 15px; border-radius: 8px; margin-top: 20px; text-align: center;">
-                        <p style="color: #718096; font-size: 0.9rem; margin-bottom: 5px;">Demo Credentials (pre-filled):</p>
-                        <p style="color: #4a5568; font-weight: 600;">Username: admin</p>
-                        <p style="color: #4a5568; font-weight: 600;">Password: admin123</p>
+                        <p style="color: #4a5568; font-weight: 600;">Don't have an account yet? <a href="#" id="signUpLink" style="color: #3182ce; text-decoration: underline;">Sign up</a></p>
                     </div>
                 </div>
             `;
@@ -2257,81 +2255,61 @@
                     usernameInput.focus();
                     usernameInput.select();
                 }
+                // Wire up sign up link
+                const signUpLink = document.getElementById('signUpLink');
+                if (signUpLink) {
+                    signUpLink.onclick = function(ev) {
+                        ev.preventDefault();
+                        closeModal();
+                        showSignUpModal();
+                    };
+                }
             }, 100);
         }
 
-        function handleAdminLogin(event) {
-            if (event) {
-                event.preventDefault();
-            }
-            
-            const username = document.getElementById('adminUsername').value.trim();
-            const password = document.getElementById('adminPassword').value;
-            
-            console.log('Login attempt:', username, password); // Debug log
-            
-            // Simple demo authentication
-            if (username === 'admin' && password === 'admin123') {
-                appState.adminLoggedIn = true;
-                closeModal();
-                
-                // Hide landing and show admin
-                document.getElementById('landing').style.display = 'none';
-                document.getElementById('adminApp').style.display = 'block';
-                appState.currentStep = 'admin';
-                
-                // Load admin dashboard
-                setTimeout(() => {
-                    loadAdminDashboard();
-                }, 100);
-                
-                showSuccessMessage('Successfully logged in as admin!');
-            } else {
-                // Show error styling
-                const usernameInput = document.getElementById('adminUsername');
-                const passwordInput = document.getElementById('adminPassword');
-                
-                if (usernameInput && passwordInput) {
-                    [usernameInput, passwordInput].forEach(input => {
-                        input.style.borderColor = '#f56565';
-                        input.style.background = '#fed7d7';
-                    });
-                    
-                    alert('Invalid credentials. Use admin / admin123 for demo.');
-                    
-                    // Reset styling after 3 seconds
-                    setTimeout(() => {
-                        [usernameInput, passwordInput].forEach(input => {
-                            input.style.borderColor = '#e2e8f0';
-                            input.style.background = 'white';
-                        });
-                    }, 3000);
-                }
-            }
-            
-            return false;
-        }
+        // Sign Up Modal
+        function showSignUpModal() {
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay';
+            modal.innerHTML = `
+                <div class="modal-content" style="max-width: 400px;">
+                    <h2 style="margin-bottom: 30px; color: #2d3748; text-align: center;">Sign Up</h2>
+                    <form id="signUpForm" style="display: grid; gap: 15px;">
+                        <input type="text" id="signUpUsername" placeholder="Username" required
+                               style="width: 100%; padding: 15px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1rem;">
+                        <input type="email" id="signUpEmail" placeholder="Email" required
+                               style="width: 100%; padding: 15px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1rem;">
+                        <input type="password" id="signUpPassword" placeholder="Password" required
+                               style="width: 100%; padding: 15px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1rem;">
+                        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">Sign Up</button>
+                        <button type="button" onclick="closeModal()" 
+                                style="background: #e2e8f0; color: #4a5568; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-weight: 600;">Cancel</button>
+                    </form>
+                </div>
+            `;
+            document.body.appendChild(modal);
 
-        // Alternative login function that can be called directly
-        function tryAdminLogin() {
-            const username = document.getElementById('adminUsername').value.trim();
-            const password = document.getElementById('adminPassword').value;
-            
-            if (username === 'admin' && password === 'admin123') {
-                appState.adminLoggedIn = true;
-                closeModal();
-                
-                document.getElementById('landing').style.display = 'none';
-                document.getElementById('adminApp').style.display = 'block';
-                appState.currentStep = 'admin';
-                
-                loadAdminDashboard();
-                showSuccessMessage('Successfully logged in as admin!');
-                return true;
-            } else {
-                alert('Invalid credentials. Please use:\nUsername: admin\nPassword: admin123');
-                return false;
-            }
+            // Add click outside to close
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+
+            // Handle form submit
+            setTimeout(() => {
+                const form = document.getElementById('signUpForm');
+                if (form) {
+                    form.onsubmit = function(e) {
+                        e.preventDefault();
+                        // Demo: just show a message and close
+                        showSuccessMessage('Sign up successful! You can now log in.');
+                        closeModal();
+                        setTimeout(showAdminLogin, 500);
+                        return false;
+                    };
+                }
+            }, 100);
         }
 
         function logout() {
